@@ -1,0 +1,288 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https: http:; img-src data:; base-uri 'none'; form-action 'none'"><title>Paperback Collection Extractor</title><style>
+:root {
+  color-scheme: dark;
+  --paper: #000000;
+  --sheet: #111111;
+  --ink: #f5f5f5;
+  --muted: #b0b0b0;
+  --rule: #666666;
+  --faint: #303030;
+  --accent: #e5e5e5;
+  --accent-hover: #ffffff;
+  --on-accent: #000000;
+  --wash: #222222;
+  --good: #eeeeee;
+  --warn: #cccccc;
+  --bad: #ffffff;
+  --serif: Georgia, 'Times New Roman', serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.55 system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+.masthead { padding: 23px 24px 0; }
+.masthead-inner { max-width: 1120px; margin: 0 auto; border-top: 4px solid var(--ink); border-bottom: 1px solid var(--ink); text-align: center; padding: 32px 8px 20px; position: relative; }
+h1 { font: normal clamp(24px, 4.5vw, 52px)/1.05 var(--serif); letter-spacing: -.025em; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+.masthead p { color: var(--muted); margin: 12px 0 18px; font-size: 14px; }
+.edition { display: inline-block; font-size: 11px; letter-spacing: .14em; color: var(--muted); font-variant-numeric: tabular-nums; }
+main { max-width: 1168px; padding: 0 24px; margin: 0 auto; }
+.chapter { display: grid; grid-template-columns: minmax(130px, 190px) minmax(0,1fr); column-gap: 34px; padding: 32px 0; border-bottom: 1px solid var(--rule); }
+.chapter-heading { padding-top: 2px; }
+.chapter-number { display: block; color: var(--accent); font: italic 25px/1 var(--serif); margin-bottom: 10px; font-variant-numeric: lining-nums; }
+h2 { font: normal 25px/1.12 var(--serif); letter-spacing: -.025em; margin: 0; }
+h3 { font: normal 22px/1.2 var(--serif); }
+.chapter-body { min-width: 0; }
+p { margin: 6px 0 12px; }
+.muted, .small, footer { color: var(--muted); }
+.small { font-size: 12px; }
+button, input, select { font: inherit; color: inherit; border: 1px solid var(--rule); border-radius: 3px; background: var(--sheet); padding: 9px 12px; min-width: 0; }
+button { font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; }
+button:hover:not(:disabled) { border-color: var(--accent); background: var(--wash); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+input:focus, select:focus, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; flex-shrink: 0; margin: 0; }
+input[type=search] { min-width: 130px; flex: 1; }
+input::placeholder { color: var(--muted); opacity: .85; }
+.heading, .actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.heading { justify-content: space-between; margin-bottom: 16px; }
+.toolbar { padding-bottom: 14px; }
+.search-line { padding: 12px 0; border-top: 1px solid var(--faint); }
+#selected { font-size: 12px; font-variant-numeric: tabular-nums; }
+.drop { background: var(--sheet); border: 1px dashed var(--rule); padding: 28px 18px; text-align: center; transition: border-color .15s, background .15s; }
+.drop label { font: normal 22px/1.25 var(--serif); cursor: pointer; }
+.drop input { display: block; max-width: 100%; width: min(100%, 365px) !important; margin: 16px auto; border: 0; padding: 0; background: transparent; font-size: 13px; color: var(--muted); }
+.drop input::file-selector-button { font: 600 13px/1.4 system-ui,sans-serif; padding: 10px 15px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); border-radius: 3px; margin-right: 12px; cursor: pointer; }
+.drop p { color: var(--muted); font-size: 12px; margin: 0; }
+.drop.over { background: var(--wash); border-color: var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin-top: 18px; border-block: 1px solid var(--rule); }
+.stats:empty { display: none; }
+.stat { padding: 13px 14px; border-left: 1px solid var(--rule); }
+.stat:first-child { border-left: 0; padding-left: 0; }
+.stat strong { display: block; font: normal 31px/1.15 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+.stat span { display: block; font-size: 11px; margin-top: 3px; }
+#warnings:not(:empty) { color: var(--warn); margin-top: 10px; }
+#collectionList { border-top: 1px solid var(--rule); }
+details { background: transparent; border-bottom: 1px solid var(--rule); }
+summary { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 14px 8px; font-weight: 600; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary:hover { background: var(--wash); }
+summary::after { content: '+'; font: normal 22px/1 var(--serif); color: var(--accent); width: 19px; text-align: center; flex-shrink: 0; }
+details[open] summary::after { content: '−'; }
+summary span:last-child { margin-left: auto; }
+summary span:nth-child(2) { overflow-wrap: anywhere; }
+.pill { white-space: nowrap; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--muted); }
+.entries { border-top: 1px solid var(--faint); background: var(--sheet); max-height: 400px; overflow: auto; }
+.entry, .matchrow, .candidate, label.entry { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--faint); }
+.entry:hover { background: var(--wash); }
+.entry:last-child, .matchrow:last-child, .candidate:last-child { border-bottom: 0; }
+.entry > div, .matchrow > div, .candidate > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.exports { justify-content: flex-end; margin-top: 16px; }
+.exports button { color: var(--accent); }
+.fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px 18px; margin-bottom: 14px; }
+.fields label:first-child { grid-column: 1 / -1; }
+label:not(.check):not(.entry) { display: block; }
+.fields label, #applyBox > label:not(.check) { font-size: 12px; font-weight: 600; }
+label:not(.check):not(.entry) > input:not([type=checkbox]), label > select { display: block; width: 100%; margin-top: 5px; font-size: 14px; font-weight: 400; }
+.check { display: flex; align-items: center; gap: 9px; margin: 12px 0; font-size: 13px; }
+#account { font-size: 12px; }
+.good { color: var(--good); }
+.warn { color: var(--warn); }
+.error { color: var(--bad); font-weight: 700; }
+#status { position: sticky; bottom: 10px; margin: 12px 0 0; background: var(--sheet); border: 1px solid var(--rule); border-left: 4px solid var(--accent); padding: 12px 16px; white-space: pre-wrap; z-index: 2; box-shadow: 0 4px 14px #00000012; }
+#status:empty { display: none; }
+#matches, #candidates { max-height: 600px; overflow: auto; margin: 12px 0; }
+#matches:not(:empty), #candidates:not(:empty) { border-block: 1px solid var(--rule); }
+.tablewrap { overflow: auto; }
+table { width: 100%; border-collapse: collapse; margin: 14px 0; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 10px 9px; border-bottom: 1px solid var(--faint); }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-block: 1px solid var(--rule); }
+#applyBox { border-top: 1px solid var(--rule); margin-top: 20px; padding-top: 12px; }
+#confirm { max-width: 240px; margin-bottom: 12px; }
+progress { width: 100%; accent-color: var(--accent); }
+dialog { width: min(680px,calc(100vw - 28px)); max-height: 88vh; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-top: 4px solid var(--accent); border-radius: 3px; padding: 24px; }
+dialog::backdrop { background: #000000b5; }
+footer { text-align: center; font-size: 11px; padding: 24px 16px; }
+@media(max-width: 720px) {
+  .masthead { padding: 16px 16px 0; }
+  .masthead-inner { padding: 25px 5px 16px; }
+  main { padding: 0 16px; }
+  .chapter { grid-template-columns: minmax(0,1fr); gap: 16px; padding: 23px 0; }
+  .chapter-heading { display: flex; align-items: baseline; gap: 12px; }
+  .chapter-number { margin: 0; font-size: 21px; }
+  h2 { font-size: 23px; }
+  .stat { padding: 10px 8px; }
+  .stat strong { font-size: 25px; }
+  .exports { justify-content: flex-start; }
+}
+@media(max-width: 430px) {
+  .fields { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .stat:nth-child(3) { border-left: 0; padding-left: 0; }
+  .stat:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .matchrow, .candidate { flex-wrap: wrap; }
+  .matchrow > div, .candidate > div { flex-basis: 100%; }
+  dialog { padding: 16px; }
+  #status { position: static; }
+}
+@media(prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media(max-width: 430px) {
+  .search-line { align-items: stretch; flex-direction: column; }
+  .search-line input { width: 100%; }
+}
+
+
+a { color: var(--ink); text-underline-offset: 3px; }
+a:hover { color: #ffffff; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.site-nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 22px; margin-top: 17px; font-size: 12px; }
+.site-nav a { color: var(--muted); }
+.site-nav a:hover { color: var(--ink); }
+.site-intro { padding: 19px 0; border-bottom: 1px solid var(--rule); }
+.site-intro p { margin: 0; }
+.site-intro p + p { margin-top: 7px; }
+.site-intro strong { font-weight: 600; }
+.help-detail { margin: 14px 0 18px; border-top: 1px solid var(--faint); border-bottom: 1px solid var(--faint); }
+.help-detail summary { padding: 10px 0; font-size: 13px; }
+.help-detail summary::after { margin-left: auto; }
+.help-detail .help-content { padding: 0 0 10px; color: var(--muted); }
+.help-content ul, .help-content ol { padding-left: 20px; margin: 8px 0 12px; }
+.help-content li { margin-bottom: 5px; }
+.site-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px; }
+.site-option { padding: 0 0 10px; min-width: 0; }
+.site-option + .site-option { border-left: 1px solid var(--rule); padding-left: 22px; }
+.site-option h3, .panelkeeper-info h3 { margin: 0 0 8px; }
+.site-option p { margin: 7px 0 12px; }
+.site-option .small { margin: 12px 0 6px; }
+.download-link { display: inline-block; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 3px; text-decoration: none; font-weight: 600; }
+.download-link:hover { background: var(--wash); border-color: var(--accent); }
+.command { margin: 8px 0 12px; padding: 10px 12px; border: 1px solid var(--faint); background: var(--sheet); font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.panelkeeper-info { border-top: 1px solid var(--rule); padding-top: 20px; margin-top: 13px; }
+.panelkeeper-info ol { padding-left: 20px; margin: 8px 0 13px; }
+.panelkeeper-info li { margin-bottom: 5px; }
+.export-guide { margin-top: 12px; font-size: 12px; color: var(--muted); }
+#other-editions, #panelkeeper, #connection-help { scroll-margin-top: 16px; }
+@media(max-width: 720px) {
+  .site-options { grid-template-columns: minmax(0,1fr); gap: 15px; }
+  .site-option + .site-option { border-left: 0; border-top: 1px solid var(--faint); padding-left: 0; padding-top: 15px; }
+}
+</style></head><body><header class="masthead"><div class="masthead-inner"><h1>PAPERBACK COLLECTION EXTRACTOR</h1><p>Extract and migrate your collections.</p><span class="edition">Browser edition · v1.1.3</span><nav class="site-nav" aria-label="Help and downloads"><a href="#connection-help">Connection help</a><a href="#other-editions">Python &amp; CLI downloads</a><a href="#panelkeeper">Use with PanelKeeper</a><a href="README.md" target="_blank" rel="noopener noreferrer">Documentation</a></nav></div></header><main><div class="site-intro"><p><strong>Paperback 0.8 (.pas4) &amp; 0.9 (.pas5)</strong> — Select a backup to extract your collections, export TXT, CSV or JSON, or migrate them to Kavita.</p><p class="muted">Extraction and export run entirely in your browser. No backup is uploaded to GitHub or another service. Kavita migration is optional and sends requests directly to your server. If the browser cannot connect, use a <a href="#other-editions">local Python edition</a> instead.</p></div><section class="chapter"><div class="chapter-heading"><span class="chapter-number" aria-hidden="true">01</span><h2>Load backup</h2></div><div class="chapter-body"><div id="drop" class="drop"><label for="file">Choose a Paperback .pas4 or .pas5 backup</label><input id="file" type="file" accept=".pas4,.pas5,.zip"><p>Or drop the archive here. Your file is processed locally in your browser.</p></div><div id="stats" class="stats"></div><div id="warnings" role="status"></div></div></section><section id="collections" class="chapter" hidden><div class="chapter-heading"><span class="chapter-number" aria-hidden="true">02</span><h2>Collections</h2></div><div class="chapter-body"><div class="toolbar"><div class="actions"><button id="all">Select all</button><button id="none">Clear selection</button><button id="expand">Expand all</button><button id="collapse">Collapse all</button></div></div><div class="actions search-line"><input id="filter" placeholder="Search titles or collections" type="search" aria-label="Search collections"><span id="selected" class="muted"></span></div><div id="collectionList"></div><div class="actions exports"><button id="txt">Export TXT</button><button id="csv">Export CSV</button><button id="json">Export JSON</button></div><p class="export-guide">Using PanelKeeper? Export JSON for the most complete collection data, then import it through <a href="#panelkeeper">Curator</a>.</p></div></section><section class="chapter"><div class="chapter-heading"><span class="chapter-number" aria-hidden="true">03</span><h2>Connect to Kavita</h2></div><div class="chapter-body"><p>Enter your Kavita server URL and a personal Auth Key from Kavita's user settings, or choose username and password authentication. Connect, match your selected series, preview the changes and confirm the import.</p><p class="muted">Browser migration requires a reachable server that permits this page's origin (CORS). An HTTPS domain may still require CORS permission. If you cannot connect, <a href="#other-editions">download the Python web app or CLI</a>. Neither is subject to browser CORS restrictions.</p><details class="help-detail" id="connection-help"><summary>Connection requirements &amp; troubleshooting</summary><div class="help-content"><ul><li><strong>HTTPS:</strong> Use a valid HTTPS Kavita address when accessing this site through GitHub Pages. Browsers may block HTTP LAN addresses or require local-network permission.</li><li><strong>CORS:</strong> Your Kavita server or reverse proxy must allow this website's origin, <code id="page-origin">the GitHub Pages origin</code>, including GET, POST and OPTIONS requests and the x-api-key, Authorization and Content-Type headers. A domain name alone does not guarantee access.</li><li><strong>Authentication:</strong> A visible 401 or 403 can indicate rejected credentials or proxy access rules. A generic connection failure may be due to CORS, an invalid TLS certificate, network restrictions or an unreachable server. Check your browser developer tools for details.</li><li><strong>Alternatives:</strong> The Python web app and CLI connect directly from your computer, including to reachable private LAN addresses. You can also host this HTML on Kavita's own origin if you control its reverse proxy.</li></ul><p>Do not use a public CORS proxy or disable browser security. See the <a href="README.md" target="_blank" rel="noopener noreferrer">documentation</a> for server-side configuration guidance.</p></div></details><div class="fields"><label>Server URL<input id="url" type="url" placeholder="https://kavita.example.com" autocomplete="off"></label><label>Authentication<select id="mode"><option value="auto">Auth Key (automatic JWT fallback)</option><option value="key-login">Auth Key via JWT</option><option value="password">Username and password</option></select></label><label id="keywrap">Auth / API Key<input id="key" type="password" autocomplete="off"></label><label id="userwrap" hidden>Username<input id="username" autocomplete="off"></label><label id="passwrap" hidden>Password<input id="password" type="password" autocomplete="off"></label></div><label class="check"><input id="http" type="checkbox"> Allow unencrypted HTTP on a trusted network</label><div class="actions"><button id="connect" class="primary">Connect</button><button id="disconnect">Disconnect</button><span id="account" class="muted">Not connected</span></div></div></section><section id="matching" class="chapter" hidden><div class="chapter-heading"><span class="chapter-number" aria-hidden="true">04</span><h2>Match series</h2></div><div class="chapter-body"><div class="toolbar"><div class="actions"><button id="match" class="primary">Match selected series</button><button id="stop" disabled>Stop matching</button></div></div><progress id="progress" hidden></progress><p id="matchStats" class="muted"></p><div class="actions"><input id="matchFilter" type="search" placeholder="Search matches" aria-label="Search matches"><label class="check"><input type="checkbox" id="unresolved" checked> Show unresolved only</label></div><div id="matches"></div></div></section><section id="migration" class="chapter" hidden><div class="chapter-heading"><span class="chapter-number" aria-hidden="true">05</span><h2>Preview &amp; import</h2></div><div class="chapter-body"><p class="muted">Merge only. Existing memberships are preserved; unmatched entries are skipped.</p><div class="actions"><button id="preview" class="primary">Preview migration</button></div><div id="plan"></div><div id="applyBox" hidden><label class="check"><input type="checkbox" id="acceptSkip"> I accept any skipped or blocked entries shown above.</label><label>Type IMPORT to confirm<input id="confirm" autocomplete="off" placeholder="IMPORT"></label><button class="primary" id="apply">Apply migration</button></div><div id="result"></div><button id="report" hidden>Download migration report</button></div></section><section class="chapter" id="other-editions"><div class="chapter-heading"><h2>Other ways to use it</h2></div><div class="chapter-body"><p>Direct migration from a hosted webpage may not work with every Kavita setup. Both downloadable Python editions support Paperback 0.8 and 0.9, extraction, TXT/CSV/JSON exports, series matching and migration without browser CORS restrictions. Python 3.9 or later is required; no additional packages are needed.</p><div class="site-options"><article class="site-option"><h3>Local Python web app</h3><p class="muted">The graphical interface runs in your browser, but a local Python service handles Kavita requests. Best for users who prefer a GUI and cannot connect from the online edition.</p><a class="download-link" href="downloads/Paperback_Collection_Extractor_Webapp.zip" download>Download web app (.zip)</a><p class="small">Extract the ZIP, open a terminal in the extracted folder and run:</p><pre class="command">python3 webapp/app.py</pre><p class="small">Open <code>http://127.0.0.1:8765/</code> if the browser does not open automatically. Keep the terminal running. On Windows, use <code>py -3</code> instead of <code>python3</code>.</p></article><article class="site-option"><h3>Command-line edition</h3><p class="muted">A standalone Python script for terminal users, servers and automation. No browser, GUI or local web server is needed.</p><a class="download-link" href="cli/paperback_extractor.py" download="paperback_extractor.py">Download CLI (.py)</a><p class="small">Export collections:</p><pre class="command">python3 paperback_extractor.py backup.pas5 --export exports</pre><p class="small">Preview, resolve and import into Kavita:</p><pre class="command">python3 paperback_extractor.py backup.pas5 --apply --resolve</pre><p class="small">Use your actual backup filename (.pas4 or .pas5). Run with <code>--help</code> for all options.</p></article></div><div class="panelkeeper-info" id="panelkeeper"><h3>Use with PanelKeeper</h3><p>Already using <a href="https://github.com/KenWeTech/PanelKeeper" target="_blank" rel="noopener noreferrer">PanelKeeper</a>? You can use these collection exports with its Curator page in versions that include collection importing. No direct Kavita connection from this website is required.</p><ol><li>Load your Paperback backup and select the collections you want.</li><li>Export JSON (recommended), CSV or TXT.</li><li>Open Curator (<code>/curator</code>) in PanelKeeper and go to <strong>Import &amp; Export</strong>.</li><li>Import the exported file, review series matches and preview and apply the collection changes using PanelKeeper's Kavita connection.</li></ol><p class="muted">JSON retains collection membership, series IDs and alternative titles for matching. PanelKeeper is optional; all three extractor editions also work independently.</p><a href="https://github.com/KenWeTech/PanelKeeper" target="_blank" rel="noopener noreferrer">View PanelKeeper on GitHub</a></div></div></section><div id="status" role="status" aria-live="polite"></div></main><dialog id="resolveDialog"><div class="heading"><h2 id="resolveTitle">Resolve series</h2><button id="closeDialog" aria-label="Close dialog">Close</button></div><div class="actions"><input id="searchQuery" placeholder="Search Kavita" aria-label="Search Kavita"><button id="searchBtn">Search</button></div><div id="candidates"></div><div class="actions"><input id="manualId" type="number" min="1" placeholder="Known Kavita series ID" aria-label="Known Kavita series ID"><button id="inspectId">Inspect ID</button></div><div id="manualResult"></div><button id="skip">Skip this entry</button><p id="dialogStatus" role="status"></p></dialog><footer>Independent utility · Not affiliated with Paperback or Kavita</footer><script>
+'use strict';
+
+const MAX_ARCHIVE=64*1024*1024, MAX_MEMBER=32*1024*1024;
+const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/ß/g,'ss').replace(/ς/g,'σ').trim();
+const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
+const own=(o,k)=>Object.hasOwn(o,k)?o[k]:undefined;
+const object=o=>o&&typeof o==='object'&&!Array.isArray(o);
+const list=o=>Array.isArray(o)?o:[];
+const decoder=new TextDecoder('utf-8',{fatal:true});
+async function unzipTables(file){
+ assert(file.size<=MAX_ARCHIVE,'Archive exceeds 64 MiB.');
+ const bytes=new Uint8Array(await file.arrayBuffer()), v=new DataView(bytes.buffer), u16=p=>v.getUint16(p,true),u32=p=>v.getUint32(p,true);
+ let end=-1;for(let p=bytes.length-22;p>=Math.max(0,bytes.length-65557);p--){if(u32(p)===0x06054b50&&p+22+u16(p+20)===bytes.length){end=p;break}}
+ assert(end>=0,'Invalid ZIP/PAS4/PAS5 archive.');const count=u16(end+10), start=u32(end+16), size=u32(end+12);
+ assert(!u16(end+4)&&!u16(end+6)&&u16(end+8)===count&&count!==65535&&start+size<=end,'Unsupported ZIP structure.');
+ const names=[...['LIBRARY_MANGA','SOURCE_MANGA','MANGA_INFO'].flatMap(n=>[4,5].map(v=>`__${n}_V${v}`)),'__LIBRARY_TAB_V5','__MANAGED_COLLECTION_SNAPSHOT_V5'], found=new Map();let p=start;
+ for(let i=0;i<count;i++){
+  assert(p+46<=start+size&&u32(p)===0x02014b50,'Invalid ZIP directory.');
+  const flags=u16(p+8), method=u16(p+10), crc=u32(p+16), compressed=u32(p+20), length=u32(p+24), n=u16(p+28), extra=u16(p+30), comment=u16(p+32), offset=u32(p+42);
+  assert(p+46+n+extra+comment<=start+size,'Invalid ZIP directory length.');const name=decoder.decode(bytes.subarray(p+46,p+46+n));p+=46+n+extra+comment;
+  if(!names.includes(name))continue;
+  assert(!found.has(name),'Duplicate backup table: '+name);assert(!(flags&1)&&[0,8].includes(method)&&length<=MAX_MEMBER,'Unsupported or oversized backup table: '+name);
+  assert(offset+30<=start&&u32(offset)===0x04034b50&&u16(offset+8)===method,'Invalid ZIP member.');
+  const at=offset+30+u16(offset+26)+u16(offset+28);assert(at+compressed<=start,'Invalid ZIP member size.');
+  let out;if(method===0){out=bytes.slice(at,at+compressed)}else{
+   assert(typeof DecompressionStream!=='undefined','Use a current browser with ZIP decompression support.');
+   let stream;try{stream=new Blob([bytes.subarray(at,at+compressed)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))}catch{throw Error('This browser does not support raw ZIP decompression. Update your browser.')}
+   const reader=stream.getReader(), chunks=[];let total=0;try{while(true){const {value,done}=await reader.read();if(done)break;total+=value.length;assert(total<=MAX_MEMBER&&total<=length,'Backup table exceeds declared size.');chunks.push(value)}}catch(e){await reader.cancel().catch(()=>{});throw e}out=new Uint8Array(total);let a=0;for(const c of chunks){out.set(c,a);a+=c.length}
+  }
+  assert(out.length===length,'Backup table size mismatch.');let check=0xffffffff;for(const b of out){check^=b;for(let j=0;j<8;j++)check=(check>>>1)^((check&1)?0xedb88320:0)}assert(((check^0xffffffff)>>>0)===crc,'Backup table checksum failed.');
+  const table=JSON.parse(decoder.decode(out));assert(object(table),'Unsupported backup table shape.');found.set(name,table);
+ }
+ const versions=[4,5].filter(v=>found.has(`__LIBRARY_MANGA_V${v}`));assert(versions.length===1,'Unsupported or mixed backup: expected one V4 or V5 library table.');const version=versions[0], required=['LIBRARY_MANGA','SOURCE_MANGA','MANGA_INFO'].map(n=>`__${n}_V${version}`);if(version===5)required.push('__LIBRARY_TAB_V5');const tables=required.map(n=>{assert(found.has(n),'Unsupported backup: missing '+n);return found.get(n)});return {version,tables,snapshots:found.get('__MANAGED_COLLECTION_SNAPSHOT_V5')};
+}
+async function extractArchive(file){
+ const {version,tables,snapshots}=await unzipTables(file),[library,sources,info,tabTable={}]=tables, entries=[], collections=new Map(), warnings=[];
+ if(version===5&&snapshots&&Object.keys(snapshots).length)warnings.push('Managed collection snapshots are not imported; only library tab definitions and explicit memberships are recovered.');
+ const register=tab=>{assert(object(tab),'Unsupported library tab shape.');const name=tab.name;if(typeof name!=='string'||!name.trim())return null;const n=norm(name);if(!collections.has(n))collections.set(n,{name:name.trim(),order:typeof tab.sortOrder==='number'?tab.sortOrder:0});return n};
+ for(const tab of Object.values(tabTable))register(tab);
+ for(const row of Object.values(library)){
+  assert(object(row)&&Array.isArray(row.libraryTabs??[]),'Unsupported libraryTabs shape.');const names=[];
+  for(const tab of row.libraryTabs??[]){assert(object(tab),'Unsupported library tab reference.');const n=register(own(tabTable,tab.id)??tab);if(n!==null&&!names.includes(n))names.push(n)}
+  if(version===5)assert(Array.isArray(row.attachedSources??[]),'Unsupported attachedSources shape.');
+  const refs=version===5?list(row.attachedSources):[row.primarySource,...list(row.secondarySources),...list(row.trackedSources)],primary=version===5?refs.find(object):row.primarySource;
+  const source=own(sources,primary?.id)??{}, titles=[], kavita_ids=[];
+  for(const ref of refs){if(!object(ref))continue;const src=own(sources,ref.id)??{},meta=own(info,src.mangaInfo?.id)??{};const rawTitles=version===5?[meta.primaryTitle,...list(meta.secondaryTitles)]:list(meta.titles);for(const t of rawTitles)if(typeof t==='string'&&t.trim()&&!titles.includes(t.trim()))titles.push(t.trim());const mid=String(src.mangaId);if(['kavya','kavita'].includes(norm(src.sourceId))&&/^\d+$/.test(mid)&&Number(mid)>0&&Number(mid)<=2147483647&&!kavita_ids.includes(Number(mid)))kavita_ids.push(Number(mid))}
+  if(!titles.length)warnings.push('A library entry has no recoverable title; kept as unresolved.');entries.push({key:String(entries.length+1),title:titles[0]??'(Unknown title)',titles,kavita_ids,source:typeof source.sourceId==='string'?source.sourceId:'Unknown',collections:names.map(n=>collections.get(n).name)});
+ }
+ const cmp=(a,b)=>a<b?-1:a>b?1:0;entries.sort((a,b)=>cmp(norm(a.title),norm(b.title))||cmp(a.key,b.key));
+ return {schema:'paperback-collections/v1',series:entries,collections:[...collections.entries()].sort((a,b)=>a[1].order-b[1].order||cmp(a[0],b[0])).map(([,c])=>({name:c.name,entry_keys:entries.filter(e=>e.collections.includes(c.name)).map(e=>e.key)})),warnings};
+}
+class KavitaAPI{
+ constructor(base,allowHttp){let u;try{u=new URL(base.trim())}catch{throw Error('Enter a full Kavita HTTP(S) URL.')}
+  assert(['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&!u.search&&!u.hash,'Use a Kavita URL without credentials, query or fragment.');
+  assert(u.protocol!=='http:'||allowHttp,'Confirm trusted-network HTTP before connecting.');this.base=u.href.replace(/\/+$/,'');this.headers={Accept:'application/json'};
+ }
+ async call(route,query=null,payload=null){const url=this.base+'/api/'+route+(query?'?'+new URLSearchParams(query):'');let r;try{r=await fetch(url,{method:payload===null?'GET':'POST',headers:{...this.headers,...(payload===null?{}:{'Content-Type':'application/json'})},body:payload===null?undefined:JSON.stringify(payload),mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)})}catch(e){throw Error(`Cannot reach Kavita at /api/${route}. Check server URL, TLS certificate, CORS permission and browser network restrictions. See Connection requirements & troubleshooting above, or use the Python web app / CLI downloads below. (${e.name})`)}
+  if(!r.ok){const e=Error(`HTTP ${r.status} at /api/${route}. Check authentication, permissions and server version.`);e.status=r.status;throw e}return (r.headers.get('content-type')||'').includes('json')?await r.json():null;
+ }
+ async authenticate(b){assert(['auto','key-login','password'].includes(b.mode),'Invalid login mode.');if(b.mode==='password')assert(b.username.trim()&&b.password,'Username and password required.');else assert(b.key.trim()&&!/\s|:\/\//.test(b.key.trim()),'Enter only your Auth/API Key.');if(b.mode==='auto'){this.headers['x-api-key']=b.key.trim();try{await this.collections();return await this.identity()}catch(e){if(![401,403].includes(e.status))throw e}delete this.headers['x-api-key']}
+  const a=await this.call('Account/login',null,{username:b.mode==='password'?b.username.trim():'Paperback Migration',password:b.mode==='password'?b.password:'',apiKey:b.mode==='password'?null:b.key.trim()});assert(typeof a?.token==='string'&&a.token,'Login did not return a JWT token.');this.headers.Authorization='Bearer '+a.token;await this.collections();return await this.identity();
+ }
+ async identity(){const a=await this.call('Account');assert(a?.username,'Could not verify Kavita account identity.');return {username:a.username,version:a.kavitaVersion??'unknown'}}
+ async collections(){const a=await this.call('Collection',{ownedOnly:'true'});assert(Array.isArray(a),'Collection API did not return a list.');return a}
+ async collectionIds(cid){const ids=new Set();for(let page=1;page<=10000;page++){const batch=await this.call('Series/series-by-collection',{collectionId:cid,PageNumber:page,PageSize:100});assert(Array.isArray(batch),'Unexpected collection membership response.');for(const x of batch){assert(Number.isInteger(x.id)&&x.id>0&&!ids.has(x.id),'Collection pagination invalid or repeated entries.');ids.add(x.id)}if(batch.length<100)return ids}throw Error('Collection pagination limit exceeded.')}
+}
+const candidate=x=>({id:x.id??x.seriesId,name:x.name||x.originalName||'(Unnamed)',library:x.libraryName||'',library_id:x.libraryId??null,names:[x.name,x.originalName,x.localizedName].filter(x=>typeof x==='string'&&x)});
+const intId=x=>Number.isInteger(x)&&x>0;
+async function getSeries(api,id){try{const x=await api.call('Series/'+id);return x?.id===id?candidate(x):null}catch(e){if([403,404].includes(e.status))return null;throw e}}
+async function searchSeries(api,q){assert(typeof q==='string'&&q.trim()&&q.length<=500,'Enter a search title (1–500 characters).');const r=await api.call('Search/search',{queryString:q.trim(),includeChapterAndFiles:'false'});assert(object(r)&&Object.hasOwn(r,'series')&&(r.series===null||Array.isArray(r.series)),'Unexpected Kavita search response.');return list(r.series).filter(x=>intId(x?.seriesId??x?.id)).map(candidate)}
+async function matchEntry(api,e){const wanted=new Set(e.titles.map(norm)), direct=[];for(const id of e.kavita_ids){const c=await getSeries(api,id);if(c&&c.names.some(n=>wanted.has(norm(n))))direct.push(c)}if(direct.length===1)return {status:'verified ID',selected:direct[0],candidates:direct};if(direct.length>1)return {status:'ambiguous',selected:null,candidates:direct};const c=new Map();for(const title of e.titles.slice(0,5))for(const x of await searchSeries(api,title))c.set(x.id,x);const exact=[...c.values()].filter(x=>x.names.some(n=>wanted.has(norm(n))));return {status:exact.length===1?'title match — review':exact.length>1?'ambiguous':'unmatched',selected:null,candidates:[...exact,...[...c.values()].filter(x=>!exact.includes(x))].slice(0,100)}}
+function findCollection(existing,name){const m=existing.filter(c=>norm(c.title)===norm(name));assert(m.length<=1,'Multiple owned collections match '+name);assert(!m.length||m[0].source==null||m[0].source===0,'Collection is externally managed: '+name);return m[0]}
+const session={data:null,api:null,account:null,matches:new Map(),plan:null};
+function clearSessionMatches(){session.matches.clear();session.plan=null}
+function apiRequired(){assert(session.api,'Connect to Kavita first.');return session.api}
+const sortedIds=s=>[...s].sort((a,b)=>a-b);
+async function makePlan(selection){const api=apiRequired();assert(session.data&&object(selection),'Load a backup and select collections.');const existing=await api.collections(), collections=[], mapped=Object.create(null);for(const c of session.data.collections){const keys=own(selection,c.name)??[];assert(Array.isArray(keys)&&keys.every(k=>c.entry_keys.includes(k)),'Invalid membership selection.');if(!keys.length)continue;const ids=new Set(),skipped=[];for(const k of new Set(keys)){const e=session.data.series.find(x=>x.key===k),m=session.matches.get(k)?.selected;if(m){ids.add(m.id);mapped[k]=m}else skipped.push({key:k,title:e.title})}let live;try{live=findCollection(existing,c.name)}catch(e){collections.push({name:c.name,blocked:e.message,add:[],already:0,skipped});continue}const id=live?Number(live.id):0;assert(!live||intId(id),'Invalid collection ID.');const before=id?await api.collectionIds(id):new Set();collections.push({name:c.name,id,add:sortedIds([...ids].filter(x=>!before.has(x))),already:[...ids].filter(x=>before.has(x)).length,before:sortedIds(before),skipped,mapped_count:ids.size,selected_count:new Set(keys).size})}assert(collections.length,'Select at least one membership.');return {id:globalThis.crypto?.randomUUID?.()??String(Date.now())+'-'+Math.random(),account:session.account,collections,mapped,selection:structuredClone(selection)}}
+async function applyPlan(p){const api=apiRequired(), fresh=await makePlan(p.selection);assert(JSON.stringify(fresh.collections)===JSON.stringify(p.collections)&&JSON.stringify(await api.identity())===JSON.stringify(p.account),'Destination changed since preview. Preview again; no writes made.');for(const m of Object.values(p.mapped)){const live=await getSeries(api,m.id);assert(live&&live.names.some(n=>m.names.map(norm).includes(norm(n))),'A matched series changed. Match and preview again; no writes made.')}
+ const report={account:p.account,collections:[],status:'complete'};for(const c of p.collections){const r={name:c.name,requested_ids:c.add,already:c.already,skipped:c.skipped};report.collections.push(r);if(c.skipped.length)report.status='partial';if(c.blocked){Object.assign(r,{status:'blocked',error:c.blocked});report.status='partial';continue}if(!c.add.length){r.status='no additions';continue}try{await api.call('Collection/update-for-series',null,{collectionTagId:c.id,collectionTagTitle:c.name,seriesIds:c.add});const live=findCollection(await api.collections(),c.name),after=live?await api.collectionIds(Number(live.id)):new Set();assert([...c.add,...c.before].every(x=>after.has(x)),'Post-write verification failed; refresh Kavita before retrying.');Object.assign(r,{status:'verified',added:c.add.length})}catch(e){Object.assign(r,{status:'failed or uncertain',error:e.message});report.status='partial';break}}
+ for(const c of p.collections.slice(report.collections.length))report.collections.push({name:c.name,status:'not attempted'});return report;
+}
+async function req(route,b={}){switch(route){case 'extract':{const d=await extractArchive(b);session.data=d;clearSessionMatches();return d}case 'connect':{session.api=null;session.account=null;clearSessionMatches();const api=new KavitaAPI(b.url,b.allow_http),a=await api.authenticate(b);session.api=api;session.account=a;return a}case 'disconnect':session.api=null;session.account=null;clearSessionMatches();return {ok:true};case 'match':{const e=session.data?.series.find(x=>x.key===b.key);assert(e,'Unknown entry.');session.plan=null;const m=await matchEntry(apiRequired(),e);session.matches.set(b.key,m);return m}case 'search':return searchSeries(apiRequired(),b.query);case 'inspect':assert(intId(b.id),'Enter a positive numeric series ID.');return getSeries(apiRequired(),b.id);case 'resolve':{assert(session.data?.series.some(e=>e.key===b.key),'Unknown entry.');assert(b.id===null||intId(b.id),'Invalid series ID.');const live=b.id===null?null:await getSeries(apiRequired(),b.id);assert(b.id===null||live,'Series unavailable.');const m={status:live?'manually confirmed':'skipped',selected:live,candidates:session.matches.get(b.key)?.candidates??[]};session.matches.set(b.key,m);session.plan=null;return m}case 'preview':session.plan=null;session.plan=await makePlan(b.selection);return session.plan;case 'apply':{const p=session.plan;session.plan=null;assert(p&&b.id===p.id&&b.confirm==='IMPORT','A current preview and IMPORT confirmation are required.');return applyPlan(p)}default:throw Error('Unknown operation.')}}
+
+'use strict';
+const $=id=>document.getElementById(id);
+$('page-origin').textContent=location.origin==='null'?'the origin serving this page (local files may have a null origin)':location.origin;
+document.querySelector('a[href="#connection-help"]').addEventListener('click',()=>{$('connection-help').open=true});
+let data=null, series=new Map(), selection=Object.create(null), emptySelection=new Set(), matches={}, account=null, plan=null, report=null, busy=false, stopping=false, resolving=null;
+const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+const clear=e=>e.replaceChildren();
+const status=(s,err=false)=>{$('status').textContent=s;$('status').className=err?'error':''};
+function invalidate(){plan=null;$('applyBox').hidden=true;clear($('plan'));}
+function controls(){const has=!!data&&!!account;$('matching').hidden=!has;$('migration').hidden=!has;for(const id of ['connect','disconnect','match','preview','apply','file','all','none','txt','csv','json','filter','expand','collapse'])$(id).disabled=busy;for(const el of document.querySelectorAll('#collectionList input,#matches button'))el.disabled=busy;$('stop').disabled=!busy||$('progress').hidden;$('apply').disabled=busy||!plan;$('disconnect').disabled=busy||!account;}
+async function job(fn){if(busy)return;busy=true;controls();try{await fn()}catch(e){status(e.message,true)}finally{busy=false;controls()}}
+function ids(){return [...new Set(Object.values(selection).flatMap(s=>[...s]))]}
+function selObject(){return Object.fromEntries(Object.entries(selection).map(([k,v])=>[k,[...v]]))}
+function updateSelection(){invalidate();const total=Object.values(selection).reduce((n,s)=>n+s.size,0);$('selected').textContent=`${ids().length} series · ${total} memberships selected`;for(const d of $('collectionList').children){const s=selection[d.dataset.name];const cb=d.querySelector('summary input');cb.checked=Number(d.dataset.total)===0?emptySelection.has(d.dataset.name):s.size===Number(d.dataset.total);cb.indeterminate=s.size>0&&!cb.checked;d.querySelector('summary span:last-child').textContent=`${s.size} / ${d.dataset.total}`;for(const c of d.querySelectorAll('.entry input'))c.checked=s.has(c.dataset.key)}renderMatches();controls()}
+function renderCollections(){const old=new Set([...$('collectionList').children].filter(d=>d.open).map(d=>d.dataset.name));clear($('collectionList'));const q=$('filter').value.toLowerCase();for(const c of data.collections){const keys=c.entry_keys.filter(k=>!q||c.name.toLowerCase().includes(q)||series.get(k).titles.some(t=>t.toLowerCase().includes(q))||series.get(k).title.toLowerCase().includes(q));if(!keys.length&&!c.name.toLowerCase().includes(q))continue;const d=node('details');d.dataset.name=c.name;d.dataset.total=c.entry_keys.length;d.open=old.has(c.name)||!!q;const sum=node('summary');const cb=node('input');cb.type='checkbox';cb.setAttribute('aria-label','Select '+c.name);cb.onclick=e=>e.stopPropagation();cb.onchange=()=>{if(c.entry_keys.length)selection[c.name]=new Set(cb.checked?c.entry_keys:[]);else if(cb.checked)emptySelection.add(c.name);else emptySelection.delete(c.name);updateSelection()};sum.append(cb,node('span',c.name),node('span','', 'pill'));d.append(sum);const list=node('div',undefined,'entries');for(const k of keys){const e=series.get(k),row=node('label',undefined,'entry'),check=node('input');check.type='checkbox';check.dataset.key=k;check.onchange=()=>{if(check.checked)selection[c.name].add(k);else selection[c.name].delete(k);updateSelection()};const desc=node('div');desc.append(node('div',e.title),node('div',e.source+(e.kavita_ids.length?' · Kavita ID '+e.kavita_ids.join(', '):''),'small'));row.append(check,desc);list.append(row)}if(!c.entry_keys.length)list.append(node('div','Empty collection','small'));d.append(list);$('collectionList').append(d)}updateSelection()}
+async function load(f){if(!f)return;await job(async()=>{status('Extracting backup…');const d=await req('extract',f);data=d;series=new Map(d.series.map(e=>[e.key,e]));selection=Object.fromEntries(d.collections.map(c=>[c.name,new Set(c.entry_keys)]));emptySelection=new Set(d.collections.filter(c=>!c.entry_keys.length).map(c=>c.name));matches={};report=null;$('report').hidden=true;clear($('result'));clear($('stats'));for(const [name,n] of [['Collections',d.collections.length],['Library entries',d.series.length],['Memberships',d.collections.reduce((n,c)=>n+c.entry_keys.length,0)],['Without collection',d.series.filter(e=>!e.collections.length).length]]){const s=node('div',undefined,'stat');s.append(node('strong',n),node('span',name,'muted'));$('stats').append(s)}$('warnings').textContent=d.warnings.join(' ');$('collections').hidden=false;renderCollections();status('Backup extracted. Select collections or individual memberships to export or migrate.')})}
+$('file').onchange=()=>load($('file').files[0]);$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};$('drop').ondragleave=()=>$('drop').classList.remove('over');$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');load(e.dataTransfer.files[0])};$('all').onclick=()=>{for(const c of data.collections)selection[c.name]=new Set(c.entry_keys);emptySelection=new Set(data.collections.filter(c=>!c.entry_keys.length).map(c=>c.name));updateSelection()};$('none').onclick=()=>{for(const c of data.collections)selection[c.name]=new Set();emptySelection.clear();updateSelection()};$('filter').oninput=renderCollections;$('expand').onclick=()=>[...$('collectionList').children].forEach(d=>d.open=true);$('collapse').onclick=()=>[...$('collectionList').children].forEach(d=>d.open=false);
+function download(name,body,type){const u=URL.createObjectURL(new Blob([body],{type}));const a=node('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function exportData(){const cs=data.collections.map(c=>({name:c.name,entry_keys:[...selection[c.name]]})).filter(c=>c.entry_keys.length||emptySelection.has(c.name));const entries=ids().map(k=>{const e=series.get(k);return {key:e.key,title:e.title,titles:e.titles,kavita_ids:e.kavita_ids,source:e.source,collections:cs.filter(c=>c.entry_keys.includes(k)).map(c=>c.name)}});return {schema:data.schema,series:entries,collections:cs}}
+const csvCell=v=>'"'+String(v??'').replace(/^[\t\r\n =+\-@]+(?=.)/,m=>"'"+m).replaceAll('"','""')+'"';
+$('json').onclick=()=>download('paperback_collections.json',JSON.stringify(exportData(),null,2)+'\n','application/json');$('txt').onclick=()=>{const d=exportData();download('paperback_collections.txt',d.collections.map(c=>`${c.name} (${c.entry_keys.length})\n${c.entry_keys.map(k=>'- '+series.get(k).title).join('\n')}`).join('\n\n')+'\n','text/plain;charset=utf-8')};$('csv').onclick=()=>{const d=exportData(),rows=[['collection','title','source','kavita_ids','entry_key','alternate_titles']];for(const c of d.collections){if(!c.entry_keys.length)rows.push([c.name,'','','','','']);for(const k of c.entry_keys){const e=series.get(k);rows.push([c.name,e.title,e.source,e.kavita_ids.join(';'),k,e.titles.join(' | ')])}}download('paperback_collections.csv','\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n','text/csv;charset=utf-8')};
+$('mode').onchange=()=>{const pw=$('mode').value==='password';$('keywrap').hidden=pw;$('userwrap').hidden=!pw;$('passwrap').hidden=!pw};
+$('connect').onclick=()=>job(async()=>{account=null;matches={};invalidate();report=null;$('report').hidden=true;clear($('result'));$('account').textContent='Connecting…';controls();try{account=await req('connect',{url:$('url').value,mode:$('mode').value,key:$('key').value,username:$('username').value,password:$('password').value,allow_http:$('http').checked});$('account').textContent=`Connected: ${account.username} · Kavita ${account.version}`;status('Connected. Match selected series before previewing.')}catch(e){$('account').textContent='Not connected';throw e}finally{$('key').value='';$('password').value='';renderMatches()}});
+$('disconnect').onclick=()=>job(async()=>{await req('disconnect');account=null;matches={};invalidate();report=null;$('report').hidden=true;clear($('result'));$('account').textContent='Not connected';status('Disconnected; credentials cleared from this browser session.');renderMatches()});
+function renderMatches(){clear($('matches'));if(!data)return;const all=ids();const ok=all.filter(k=>matches[k]?.selected).length;$('matchStats').textContent=`${ok}/${all.length} selected series matched · ${all.filter(k=>matches[k]&&!matches[k].selected).length} unresolved · ${all.filter(k=>!matches[k]).length} not checked`;const q=$('matchFilter').value.toLowerCase();for(const k of all){const e=series.get(k),m=matches[k];if(($('unresolved').checked&&m?.selected)||(!e.title.toLowerCase().includes(q)))continue;const row=node('div',undefined,'matchrow'),desc=node('div');desc.append(node('strong',e.title),node('div',m?.selected?`${m.status} → ${m.selected.name} (#${m.selected.id})`:m?.status||'Not checked',m?.selected?'small good':'small warn'));const btn=node('button','Resolve');btn.disabled=busy;btn.onclick=()=>openResolve(k);row.append(desc,btn);$('matches').append(row)}}
+$('matchFilter').oninput=renderMatches;$('unresolved').onchange=renderMatches;$('match').onclick=()=>job(async()=>{invalidate();stopping=false;const todo=ids().filter(k=>!matches[k]);if(!todo.length){status('All selected entries have been checked. Resolve or preview.');return}$('progress').hidden=false;$('progress').max=todo.length;$('progress').value=0;controls();try{for(let i=0;i<todo.length&&!stopping;i++){const k=todo[i];status(`Matching ${i+1}/${todo.length}: ${series.get(k).title}`);matches[k]=await req('match',{key:k});$('progress').value=i+1;renderMatches()}status(stopping?'Matching stopped. Completed matches retained.':'Matching complete. Review unresolved entries, then preview.')}finally{$('progress').hidden=true}});$('stop').onclick=()=>{stopping=true;$('stop').disabled=true};
+function candidateList(items,target){clear(target);if(!items.length){target.append(node('p','No results. Try a different title or inspect a known ID.','muted'));return}for(const c of items){const row=node('div',undefined,'candidate'),d=node('div');d.append(node('strong',c.name),node('div',`#${c.id}${c.library?' · '+c.library:''}${c.library_id?' · Library '+c.library_id:''}`,'small'));const b=node('button','Use this series');b.onclick=()=>resolve(c.id);row.append(d,b);target.append(row)}}
+function openResolve(k){resolving=k;$('resolveTitle').textContent=series.get(k).title;$('searchQuery').value=series.get(k).title;$('manualId').value='';clear($('manualResult'));$('dialogStatus').textContent='';candidateList(matches[k]?.candidates||[],$('candidates'));$('resolveDialog').showModal()}
+$('resolveDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+$('closeDialog').onclick=()=>$('resolveDialog').close();async function dialogJob(fn){if(busy)return;busy=true;controls();for(const b of $('resolveDialog').querySelectorAll('button'))b.disabled=true;try{$('dialogStatus').textContent='Working…';await fn();$('dialogStatus').textContent=''}catch(e){$('dialogStatus').textContent=e.message}finally{busy=false;for(const b of $('resolveDialog').querySelectorAll('button'))b.disabled=false;controls()}}
+$('searchBtn').onclick=()=>dialogJob(async()=>candidateList(await req('search',{query:$('searchQuery').value}),$('candidates')));$('inspectId').onclick=()=>dialogJob(async()=>{const c=await req('inspect',{id:Number($('manualId').value)});candidateList(c?[c]:[],$('manualResult'))});function resolve(id){dialogJob(async()=>{matches[resolving]=await req('resolve',{key:resolving,id});invalidate();renderMatches();$('resolveDialog').close()})}$('skip').onclick=()=>resolve(null);
+function showTable(rows,heads,target){const wrap=node('div',undefined,'tablewrap'),t=node('table'),h=node('tr');for(const x of heads)h.append(node('th',x));t.append(h);for(const row of rows){const tr=node('tr');for(const x of row)tr.append(node('td',String(x)));t.append(tr)}wrap.append(t);target.append(wrap)}
+$('preview').onclick=()=>job(async()=>{invalidate();status('Building read-only migration preview…');plan=await req('preview',{selection:selObject()});clear($('plan'));$('plan').append(node('p',`Destination: ${plan.account.username} · Kavita ${plan.account.version}`));showTable(plan.collections.map(c=>[c.name,c.blocked?'Blocked: '+c.blocked:c.id?'Merge':c.add.length?'Create':'No matched entries',c.add.length,c.already,c.skipped.length]),['Collection','Action','To add','Existing','Skipped'],$('plan'));for(const c of plan.collections)if(c.skipped.length)$('plan').append(node('p',c.name+': '+c.skipped.map(s=>s.title).join('; '),'warn'));$('acceptSkip').checked=false;$('confirm').value='';$('applyBox').hidden=!plan.collections.some(c=>c.add.length);status('Preview ready. No changes made.')});
+$('apply').onclick=()=>job(async()=>{if(!plan||$('confirm').value!=='IMPORT')throw Error('Type IMPORT to confirm.');if(plan.collections.some(c=>c.skipped.length||c.blocked)&&!$('acceptSkip').checked)throw Error('Accept the skipped or blocked entries first.');status('Applying and verifying collection changes…');const p=plan;invalidate();report=await req('apply',{id:p.id,confirm:'IMPORT'});clear($('result'));$('result').append(node('h3','Migration report: '+report.status));showTable(report.collections.map(c=>[c.name,c.status,c.added??0,c.error??'']),['Collection','Result','Added','Details'],$('result'));$('report').hidden=false;status(report.status==='complete'?'Migration finished. Refresh Kavita to see collections.':'Some entries were skipped or operations did not complete. Review the report before retrying.',report.status!=='complete')});$('report').onclick=()=>download('migration_report.json',JSON.stringify(report,null,2)+'\n','application/json');controls();
+
+</script></body></html>
